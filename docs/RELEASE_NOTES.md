@@ -2,9 +2,9 @@
 
 ## v0.4.0 — expanded SQL API + DuckDB 2.0 (2026-11-01)
 
-**Bigger Health export surface in SQL**, built for **DuckDB 2.0.0**, still on the **stable C extension API**.
+**Bigger Health export surface in SQL**, built for **DuckDB 2.0 LTS**, still on the **stable C extension API**.
 
-### Install (after community `repo.ref` bump lands)
+### Install
 
 ```sql
 INSTALL healthkit_export FROM community;
@@ -12,7 +12,9 @@ LOAD healthkit_export;
 -- or FORCE INSTALL healthkit_export FROM community; LOAD healthkit_export;
 ```
 
-Requires DuckDB **2.0.0+** on a **native** platform (macOS arm64, Linux, Windows). **Wasm** and **osx_amd64** remain excluded.
+Requires DuckDB **2.0+** on a **native** platform (macOS arm64, Linux, Windows). **Wasm** and **osx_amd64** remain excluded.
+
+Community listing: [community-extensions#3498](https://github.com/duckdb/community-extensions/pull/3498) (merged). Smoke-tested on DuckDB **2.0.1** (`FORCE INSTALL` / `LOAD`, catalogue + fixture scans).
 
 ### Discoverability (agents / SQL clients)
 
@@ -43,15 +45,23 @@ Plus existing workouts, activity summaries, routes, and route points.
 - `healthkit_me` exposes characteristics — treat as sensitive.
 - ECG parsers never return CSV **Name** or **Date of Birth** header fields.
 
+### DuckDB 2.0 client notes
+
+These affect **your** DuckDB process and database files, not the extension C ABI:
+
+- New DuckDB files default to **storage v69** (unreadable by DuckDB &lt; 2.0). Use compatibility settings if you must share DBs with 1.x.
+- Load **`icu`** when you need ICU time zones / calendars / collations (`INSTALL icu; LOAD icu;`).
+- Prefer Python-style lambdas; `//` and `%` by zero error by default; binder/parser errors abort open transactions by default.
+
 ### Still deferred
 
 - Streaming execute (bind still buffers; large exports use more RAM)
-- P5 clinical / CDA / audiogram / vision TFs
+- Clinical / CDA / audiogram / vision first-class table functions
 - Wasm
 
 ### Source pin
 
-Git tag **v0.4.0**. Community listing should set `repo.ref` to that commit.
+Git tag **v0.4.0** (`f60af11…`).
 
 ---
 
