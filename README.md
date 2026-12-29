@@ -1,8 +1,8 @@
 # duckdb-healthkit-export
 
-**v0.3.0** — Health app / HealthKit `export.zip` → DuckDB SQL, in-process.
+**v0.4.0** — Health app / HealthKit `export.zip` → DuckDB SQL, in-process.
 
-DuckDB **scanner** extension **`healthkit_export`**: reads exports produced by the Health app (HealthKit `export.zip` / `export.xml`) as typed tables. Written in **C** on the **stable C API**. Published as a **[community extension](https://duckdb.org/community_extensions/)** for **native** platforms (DuckDB **2.0** LTS preferred; **1.5.x** still supported until EOL). The Health app **export.zip is just a file** — use it on any OS. **Wasm** is on the roadmap only. See [CREATE_COMM_EXT.md](docs/CREATE_COMM_EXT.md) and [BRANDING.md](docs/BRANDING.md).
+DuckDB **scanner** extension **`healthkit_export`**: reads exports produced by the Health app (HealthKit `export.zip` / `export.xml`) as typed tables. Written in **C** on the **stable C API**. Published as a **[community extension](https://duckdb.org/community_extensions/)** for **native** platforms (DuckDB **2.0** LTS; **1.5.x** CDN binaries remain until EOL). The Health app **export.zip is just a file** — use it on any OS. **Wasm** is on the roadmap only. See [CREATE_COMM_EXT.md](docs/CREATE_COMM_EXT.md) and [BRANDING.md](docs/BRANDING.md).
 
 > **Not affiliated with, endorsed by, or sponsored by Apple Inc.** Apple, Apple Health, and HealthKit are trademarks of Apple Inc.
 
@@ -60,20 +60,29 @@ This project fills the gap between those: **HealthKit-aware, in-process SQL** ai
 - Stable C ABI so the binary is not rebuilt for every DuckDB patch
 - Optional **Python add-ons** (local DB, maps, Photos, journeys) — not required to unlock data in SQL
 
-## Status (v0.3.0)
+## Status (v0.4.0)
 
 | | |
 |---|---|
 | Extension name | **`healthkit_export`** (renamed from short-lived `apple_health` community id) |
-| Version | **v0.3.0** |
-| Install | **`INSTALL healthkit_export FROM community`** (DuckDB **2.0** preferred; **1.5.5+** on prior CDN) — [community-extensions#2685](https://github.com/duckdb/community-extensions/pull/2685) |
-| First community listing | [PR #2653](https://github.com/duckdb/community-extensions/pull/2653) published **`apple_health`** briefly — **use `healthkit_export` going forward** |
+| Version | **v0.4.0** |
+| Install | **`INSTALL healthkit_export FROM community`** on DuckDB **2.0+** — [community-extensions#3498](https://github.com/duckdb/community-extensions/pull/3498) |
 | Platforms | **macOS (arm64), Linux, Windows** (native). **Wasm** not yet. Community **osx_amd64** dropped from DuckDB 2.0 |
-| DuckDB | Host **2.0.0** LTS (CI target); **1.5.x** until March 2027 |
+| DuckDB | **2.0 LTS** (verified on **2.0.1**); CI host **2.0.0**; **1.5.x** community artifacts may remain until EOL |
+| SQL surface | Records (with `types`/`start`/`end`), workouts + children, routes/GPX, correlations, metadata, HRV points, ECG, export info / me / zip inventory, `healthkit_export_functions()` catalogue |
 | Correctness | SQLLogic + fixture golden + pytest vs `healthkit-to-sqlite` (top-level records) |
 | Limits | Parse buffers in bind (RAM ∝ export size); streaming execute not yet |
 
 See [RELEASE_NOTES.md](docs/RELEASE_NOTES.md) and [ROADMAP.md](docs/ROADMAP.md).
+
+### DuckDB 2.0 clients (local DBs / add-ons)
+
+The extension binary targets the **stable C API** and loads on DuckDB **2.0.x** without a C API v2 migration. Caveats for **your** DuckDB session and files (not the extension ABI):
+
+- **Storage format.** New database files written by DuckDB 2.0 default to **storage version 69** and are **not readable by DuckDB &lt; 2.0**. Older files remain readable/writable by 2.0 and keep their old version. If you need a file older clients can open, create it with `-storage-version` / `storage_compatibility_version` (see [DuckDB 2.0 migration](https://duckdb.org/docs/2.0/operations_manual/migration)). This matters for `just build-db` / `output/healthkit_store.duckdb`, not for scanning `export.zip`.
+- **ICU.** Time zones, calendars, and collations moved out of the core binary into the **`icu`** extension. Load it if you rely on that behaviour: `INSTALL icu; LOAD icu;` (or ensure your client autoloads it).
+- **SQL dialect.** Prefer Python-style lambdas (`lambda x : …`). Integer `//` and `%` by zero now error (use `TRY(...)` or config). Errors inside an explicit transaction abort the transaction by default.
+- **Platforms.** Community builds exclude **Wasm** and **osx_amd64**.
 
 ## Language and packaging
 
@@ -105,7 +114,7 @@ LOAD healthkit_export;
 FROM read_healthkit_export('test/data/export.zip');  -- or your export.zip
 ```
 
-Requires a DuckDB build that has a community CDN binary for this extension (historically **1.5.5+**; **2.0.0** after the community rebuild). Older CLIs 404 on the CDN until you upgrade.
+Requires DuckDB **2.0+** on a native platform for the current CDN binary (v0.4.0). Older CLIs may 404 until you upgrade.
 
 ## Build (local, unsigned — developers)
 

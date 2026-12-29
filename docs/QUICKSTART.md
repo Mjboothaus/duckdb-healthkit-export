@@ -1,6 +1,6 @@
 # Quick start
 
-**Community install** on DuckDB **2.0+** (preferred) or **1.5.5+** (prior CDN), or local unsigned build for developers.
+**Community install** on DuckDB **2.0+** (LTS; verified on **2.0.1**), or local unsigned build for developers. Older **1.5.x** CDN artifacts may remain until EOL.
 
 ## 1. Export from the Health app
 
@@ -175,6 +175,14 @@ just map-walks
 | `source_name` / `device` | App or Watch string |
 
 Full TF matrix: [README.md](../README.md) · [ERD.md](ERD.md) · [ADDITIONAL_API_PLAN.md](ADDITIONAL_API_PLAN.md).
+
+## DuckDB 2.0 client notes
+
+When using DuckDB **2.0+** (recommended):
+
+- **Local store files** from `just build-db` use DuckDB’s default storage. Files created by 2.0 are **not** openable in DuckDB 1.x. Keep everyone on 2.0, or create the DB with an explicit older `storage_compatibility_version` if you must share with 1.x.
+- If timezone/calendar SQL misbehaves, try `INSTALL icu; LOAD icu;` (ICU left the core binary in 2.0).
+- User SQL (not the extension): Python-style `lambda x : …`; `1 // 0` errors unless you `TRY` / change config; failed statements inside `BEGIN` abort the transaction by default.
 
 ## Privacy
 
